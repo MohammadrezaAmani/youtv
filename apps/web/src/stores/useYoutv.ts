@@ -100,7 +100,7 @@ export function recoverStoredState(value: unknown): AppState {
   reportRecoveryIssue();
   const raw = value && typeof value === "object" ? value as Record<string, unknown> : {};
   const rawSettings = raw.settings && typeof raw.settings === "object" ? raw.settings as Record<string, unknown> : {};
-  const settings = { ...defaultState.settings, routingDefaultsVersion: 0 };
+  const settings = { ...defaultState.settings, routingDefaultsVersion: 0, themeVersion: 0 };
   for (const key of Object.keys(settingsSchema.shape) as (keyof Settings)[]) {
     const result = settingsSchema.shape[key].safeParse(rawSettings[key]);
     if (result.success) Object.assign(settings, { [key]: result.data });

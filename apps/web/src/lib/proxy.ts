@@ -324,7 +324,7 @@ export function instagramFetchUrl(
     throw new Error(
       "Only public Instagram post, Reel and TV URLs are supported",
     );
-  if (!/^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+(?:\/embed)?\/?$/.test(target.pathname))
+  if (!/^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+(?:\/embed)?\/?$/.test(target.pathname))
     throw new Error("Invalid Instagram post URL");
   if (withJson) {
     target.searchParams.set("__a", "1");

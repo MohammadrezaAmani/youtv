@@ -569,7 +569,7 @@ export default function MediaCenterPage() {
           setSelectedAssets(post.assets.map(asset => asset.id));
         } catch (cause) {
           if (!allowDirect) throw cause;
-          const path = parsed.pathname.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]+)\/?$/);
+          const path = parsed.pathname.match(/^\/(p|reels?|tv)\/([A-Za-z0-9_-]+)\/?$/);
           if (!path) throw new Error("Invalid Instagram post URL");
           setResolvedWorkerId("");
           setTarget({ type: "instagram", post: { url: `https://www.instagram.com/${path[1]}/${path[2]}/`, author: "", caption: "", thumbnail: "", assets: [] } });

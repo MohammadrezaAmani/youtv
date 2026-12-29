@@ -1063,7 +1063,7 @@ function isInstagramRelayTarget(url) {
   const host = url.hostname.toLowerCase();
   if (!(host === "instagram.com" || host.endsWith(".instagram.com")))
     return false;
-  return /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) || /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname);
+  return /^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) || /^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname);
 }
 async function platformRelay(request, env, requestUrl, platform) {
   assertToken(requestUrl.searchParams.get("key"), env);

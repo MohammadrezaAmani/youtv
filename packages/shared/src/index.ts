@@ -115,8 +115,21 @@ export const settingsSchema = z.object({
   hlsLatencyMode: z.enum(["stable", "low"]).default("stable"),
   language: z.enum(["fa", "en", "ar", "tr", "ru"]).default("fa"),
   theme: z
-    .enum(["dark", "light", "mint", "oled", "ocean", "emerald", "violet"])
-    .default("dark"),
+    .enum([
+      "dark",
+      "light",
+      "mint",
+      "oled",
+      "ocean",
+      "emerald",
+      "violet",
+      "amber",
+      "cinema",
+      "gruvbox",
+    ])
+    .default("amber"),
+  /** One-time migration marker for the default color scheme. */
+  themeVersion: z.number().int().nonnegative().default(0),
   proxyMode: z.enum(["direct", "proxy", "auto"]).default("auto"),
   defaultWorkerId: z.string().default(""),
   mediaRouteMode: z.enum(["direct", "proxy", "auto"]).default("auto"),
@@ -179,7 +192,8 @@ export const defaultState: AppState = {
     preferredQuality: "auto",
     hlsLatencyMode: "stable",
     language: "fa",
-    theme: "dark",
+    theme: "amber",
+    themeVersion: 1,
     proxyMode: "auto",
     defaultWorkerId: BUILTIN_WORKER_ID,
     mediaRouteMode: "auto",
@@ -207,7 +221,11 @@ export const defaultState: AppState = {
 export function ensureDefaultWorker<T extends Pick<AppState, "workers" | "settings">>(state: T, migrateLegacyDefaults = false): T {
   const needsWorker = state.workers.length === 0;
   const needsRoutingMigration = migrateLegacyDefaults && state.settings.routingDefaultsVersion < 1;
-  if (!needsWorker && !needsRoutingMigration) return state;
+  // One-time color scheme migration: the retired violet scheme was widely
+  // disliked, so profiles still on it move to the new warm default once.
+  // Every other explicit theme choice persists untouched.
+  const needsThemeMigration = migrateLegacyDefaults && state.settings.themeVersion < 1;
+  if (!needsWorker && !needsRoutingMigration && !needsThemeMigration) return state;
 
   return {
     ...state,
@@ -217,6 +235,10 @@ export function ensureDefaultWorker<T extends Pick<AppState, "workers" | "settin
       ...(needsWorker ? { defaultWorkerId: BUILTIN_WORKER_ID, mediaWorkerId: "" } : {}),
       ...(needsRoutingMigration ? {
         routingDefaultsVersion: 1,
+      } : {}),
+      ...(needsThemeMigration ? {
+        themeVersion: 1,
+        ...(state.settings.theme === "violet" ? { theme: "amber" as const } : {}),
       } : {}),
     },
   };

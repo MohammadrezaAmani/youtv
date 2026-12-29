@@ -218,6 +218,9 @@ function Shell() {
       ocean: "#0c2036",
       emerald: "#0e2019",
       violet: "#1d1730",
+      amber: "#16130f",
+      cinema: "#0f0f0f",
+      gruvbox: "#1d2021",
     };
     document
       .querySelector('meta[name="theme-color"]')
@@ -464,7 +467,7 @@ function Shell() {
               updateSettings({
                 theme:
                   settings.theme === "light"
-                    ? "dark"
+                    ? "amber"
                     : settings.theme === "mint"
                       ? "emerald"
                       : settings.theme === "emerald"

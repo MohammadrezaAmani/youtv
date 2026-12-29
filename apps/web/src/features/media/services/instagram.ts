@@ -1,5 +1,5 @@
 import type { WorkerProfile } from "@youtv/shared";
-import { instagramFetchUrl, proxyDownloadUrl } from "@/lib/proxy";
+import { proxyDownloadUrl, proxyUrl } from "@/lib/proxy";
 
 export type InstagramAsset = {
   id: string;
@@ -319,24 +319,41 @@ export function extractInstagramPostHtml(
   return { url: canonical, caption, author, thumbnail, assets };
 }
 
+/** Instagram serves logged-out browser agents a JS-only app shell with no
+ * media data; the crawler agent receives the same public page with structured
+ * media JSON. The generic /proxy route accepts a User-Agent hint, so the
+ * browser-visible relay works without any Worker redeploy. */
+const CRAWLER_USER_AGENT =
+  "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+
 export async function resolveInstagramPost(
   worker: WorkerProfile,
   rawUrl: string,
   signal?: AbortSignal,
 ): Promise<InstagramPost> {
   const normalized = new URL(rawUrl);
+  // Links copied from the app's Reels tab use the plural form /reels/.
   const path = normalized.pathname.match(
-    /^\/(p|reel|tv)\/([A-Za-z0-9_-]+)\/?$/,
+    /^\/(p|reels?|tv)\/([A-Za-z0-9_-]+)\/?$/,
   );
   if (!path)
     throw new Error("آدرس باید مربوط به Post، Reel یا IGTV عمومی باشد");
-  const canonical = `https://www.instagram.com/${path[1]}/${path[2]}/`;
+  const kind = path[1] === "reels" ? "reel" : path[1]!;
+  const canonical = `https://www.instagram.com/${kind}/${path[2]}/`;
+  const relay = (target: string) =>
+    proxyUrl(target, worker, "proxy", false, { userAgent: CRAWLER_USER_AGENT });
   let html = "",
     lastError = "";
-  for (const variant of ["json", "html", "embed"] as const) {
+  for (const variant of ["html", "embed", "json"] as const) {
     try {
+      const target =
+        variant === "embed"
+          ? `${canonical}embed/`
+          : variant === "json"
+            ? `${canonical}?__a=1&__d=dis`
+            : canonical;
       const response = await fetch(
-        instagramFetchUrl(worker, variant === "embed" ? `${canonical}embed/` : canonical, variant === "json"),
+        relay(target),
         { credentials: "omit", cache: "no-store", signal },
       );
       if (!response.ok) {

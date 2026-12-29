@@ -346,8 +346,8 @@ function isInstagramRelayTarget(url: URL): boolean {
   if (!(host === "instagram.com" || host.endsWith(".instagram.com")))
     return false;
   return (
-    /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) ||
-    /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname)
+    /^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) ||
+    /^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname)
   );
 }
 async function platformRelay(
