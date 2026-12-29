@@ -241,7 +241,7 @@ function YouTubeRestrictedPreview({ preview, imageUrls, allowDirect, loading, on
       <div className="media-inline-warning" role="status">
         <AlertCircle size={18} />
         <span>{preview.reason === "bot-check"
-          ? (fa ? "YouTube درخواست استخراج را با بررسی ضدربات رد کرد. همه Workerهای انتخاب‌شده برای استخراج امتحان شده‌اند؛ دانلود تا دریافت فرمت واقعی در دسترس نیست." : "YouTube rejected extraction with a bot check. All selected extraction routes were tried; downloads require real media formats.")
+          ? (fa ? "یوتیوب استخراج از IP دیتاسنتری Worker را با «بررسی ضدربات» رد کرد. این سیاست سمت سرور یوتیوب است و در مرورگر قابل دورزدن نیست (استخراج مستقیم هم با CORS بلاک می‌شود). پلیر رسمی زیر همچنان کار می‌کند؛ برای دانلود، بعداً دوباره امتحان کن یا Worker را روی حساب/IP دیگری مستقر کن تا اعتبار IP فرق کند." : "YouTube rejected the Worker's datacenter IP with a bot check. This is YouTube's server-side policy and cannot be bypassed from the browser (direct extraction is CORS-blocked too). The official player below still works; retry later or deploy the Worker from a different account/IP with different reputation.")
           : (fa ? "استخراج فرمت‌های رسانه موفق نبود. این نتیجه فقط پیش‌نمایش است و دانلود در دسترس نیست." : "Media format extraction failed. This is a preview only; downloading is unavailable.")}</span>
       </div>
       {preview.detail && <p className="muted" role="status">{preview.detail}</p>}

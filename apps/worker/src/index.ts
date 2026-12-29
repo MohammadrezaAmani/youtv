@@ -347,7 +347,7 @@ function isInstagramRelayTarget(url: URL): boolean {
     return false;
   return (
     /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) ||
-    /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/embed\/?$/.test(url.pathname)
+    /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname)
   );
 }
 async function platformRelay(
@@ -418,9 +418,12 @@ async function platformRelay(
       headers.set("Accept-Language", "en-US,en;q=0.9");
       headers.set("Referer", "https://www.instagram.com/");
       headers.set("X-IG-App-ID", "936619743392459");
+      // Instagram serves logged-out Chrome agents a JS-only app shell with no
+      // media data. The crawler agent receives the same public page with
+      // structured JSON and og: media tags, which is what the client parses.
       headers.set(
         "User-Agent",
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
       );
     }
     response = await fetch(current.toString(), {

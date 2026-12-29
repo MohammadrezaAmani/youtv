@@ -67,10 +67,14 @@ export type MuxedMedia = {
   filename: string;
 };
 
-function clientKey(worker: WorkerProfile): string {
-  return `${worker.id}|${worker.baseUrl}|${worker.token}`;
+/** A missing Worker means direct browser extraction: innertube and googlevideo
+ * endpoints are CORS-enabled, so the user's own IP (e.g. a browser VPN) can
+ * resolve formats even when every Worker IP is bot-checked. */
+type MediaWorker = WorkerProfile | undefined;
+function clientKey(worker: MediaWorker): string {
+  return `${worker?.id ?? "direct"}|${worker?.baseUrl ?? ""}|${worker?.token ?? ""}`;
 }
-async function getClient(worker: WorkerProfile, videoId?: string, retrievePlayer = true): Promise<any> {
+async function getClient(worker: MediaWorker, videoId?: string, retrievePlayer = true): Promise<any> {
   const key = `${clientKey(worker)}|${retrievePlayer ? "player" : "metadata"}`;
   let pending = clientCache.get(key);
   if (!pending) {
@@ -81,8 +85,8 @@ async function getClient(worker: WorkerProfile, videoId?: string, retrievePlayer
       // from YouTube, inside the user's browser, never in the Cloudflare Worker.
       Platform.shim.eval = async (data: any) =>
         evaluatePlayerProgram(data.output);
-      await requireMediaCapability(worker, "youtubeRelay");
-      const fetcher = createYoutubeFetch(worker);
+      if (worker) await requireMediaCapability(worker, "youtubeRelay");
+      const fetcher = worker ? createYoutubeFetch(worker) : (globalThis.fetch as typeof fetch);
       const options = {
         fetch: fetcher,
         lang: "en", location: "US",
@@ -192,7 +196,7 @@ function toFormat(format: any): YouTubeFormat | null {
   };
 }
 async function getInfo(
-  worker: WorkerProfile,
+  worker: MediaWorker,
   id: string,
 ): Promise<{ client: any; info: any }> {
   const key = `${clientKey(worker)}|${id}`;
@@ -244,7 +248,7 @@ async function getInfo(
   return { client, info };
 }
 export async function resolveYouTubeVideo(
-  worker: WorkerProfile,
+  worker: MediaWorker,
   id: string,
   includeDashManifest = true,
 ): Promise<YouTubeVideo> {
@@ -264,9 +268,11 @@ export async function resolveYouTubeVideo(
     try {
       dashManifest = await info.toDash({
         url_transformer: (url: URL) =>
-          new URL(url.hostname.endsWith(".googlevideo.com") && url.pathname === "/videoplayback"
-            ? workerEndpoint(worker, "youtube/fetch", { url: url.toString() })
-            : proxyUrl(url.toString(), worker)),
+          new URL(!worker
+            ? url.toString()
+            : url.hostname.endsWith(".googlevideo.com") && url.pathname === "/videoplayback"
+              ? workerEndpoint(worker, "youtube/fetch", { url: url.toString() })
+              : proxyUrl(url.toString(), worker)),
         format_filter: (format: any) => excludeDashFormat(format) || !toFormat(format),
       });
     } catch {
@@ -308,7 +314,7 @@ export type YouTubePlaybackSource =
 /** Resolve on the Worker that will actually deliver the media. Do not reuse a
  * signed CDN URL from a different Worker or silently pick a different itag. */
 export async function resolveYouTubePlayback(
-  worker: WorkerProfile, id: string, itag: number, audioItag?: number,
+  worker: MediaWorker, id: string, itag: number, audioItag?: number,
   signal?: AbortSignal,
 ): Promise<YouTubePlaybackSource> {
   signal?.throwIfAborted();
@@ -331,8 +337,8 @@ export async function resolveYouTubePlayback(
     const manifest = await info.toDash({
       url_transformer: (url: URL) => new URL(
         url.hostname === "googlevideo.com" || url.hostname.endsWith(".googlevideo.com")
-          ? youtubePlaybackUrl(url, worker)
-          : proxyUrl(url.toString(), worker),
+          ? (worker ? youtubePlaybackUrl(url, worker) : url.toString())
+          : (worker ? proxyUrl(url.toString(), worker) : url.toString()),
       ),
       format_filter: (candidate: any) => excludeDashFormat(candidate, selected) || !selectedObjects.has(candidate),
     });
@@ -350,14 +356,14 @@ export async function resolveYouTubePlayback(
   }
   const upstream = new URL(await raw.decipher(client.session.player));
   if (info.cpn) upstream.searchParams.set("cpn", info.cpn);
-  const url = youtubePlaybackUrl(upstream, worker);
+  const url = worker ? youtubePlaybackUrl(upstream, worker) : upstream.toString();
   signal?.throwIfAborted();
   await probeYouTubePlayback(url, signal);
   return { type: format.kind === "audio" ? "audio" : "video", url };
 }
 
 export async function openYouTubeDownload(
-  worker: WorkerProfile,
+  worker: MediaWorker,
   id: string,
   itag: number,
 ): Promise<{
@@ -630,7 +636,7 @@ async function collectBlob(
  * to a server. The returned cleanup must be called after the output stream is consumed.
  */
 export async function muxYouTubeFormats(
-  worker: WorkerProfile,
+  worker: MediaWorker,
   id: string,
   videoItag: number,
   audioItag: number,

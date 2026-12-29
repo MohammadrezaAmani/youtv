@@ -1063,7 +1063,7 @@ function isInstagramRelayTarget(url) {
   const host = url.hostname.toLowerCase();
   if (!(host === "instagram.com" || host.endsWith(".instagram.com")))
     return false;
-  return /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) || /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/embed\/?$/.test(url.pathname);
+  return /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname) || /^\/(?:p|reel|tv)\/[A-Za-z0-9_-]+\/(?:embed|embed\/captioned)\/?$/.test(url.pathname);
 }
 async function platformRelay(request, env, requestUrl, platform) {
   assertToken(requestUrl.searchParams.get("key"), env);
@@ -1105,7 +1105,7 @@ async function platformRelay(request, env, requestUrl, platform) {
       headers2.set("Accept-Language", "en-US,en;q=0.9");
       headers2.set("Referer", "https://www.instagram.com/");
       headers2.set("X-IG-App-ID", "936619743392459");
-      headers2.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
+      headers2.set("User-Agent", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)");
     }
     response = await fetch(current.toString(), {
       method,
