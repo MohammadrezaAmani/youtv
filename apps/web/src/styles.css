@@ -120,6 +120,20 @@
   --header: rgba(29, 32, 33, 0.95);
   --shadow: 0 16px 60px rgba(0, 0, 0, 0.4);
 }
+:root[data-theme="vscode"] {
+  --page: #181818;
+  --surface: #1f1f1f;
+  --surface-2: #252526;
+  --surface-3: #313131;
+  --border: #3c3c3c;
+  --text: #cccccc;
+  --muted: #9d9d9d;
+  --accent: #0078d4;
+  --accent-hover: #0068b3;
+  --accent-fg: #ffffff;
+  --header: rgba(24, 24, 24, 0.95);
+  --shadow: 0 16px 60px rgba(0, 0, 0, 0.4);
+}
 * {
   box-sizing: border-box;
 }
@@ -1124,6 +1138,10 @@ select:focus-visible {
   background: #282828;
   color: #fbf1c7;
 }
+.theme-vscode {
+  background: #1f1f1f;
+  color: #cccccc;
+}
 .theme-ocean .theme-bar {
   background: #0ea5e9;
 }
@@ -1141,6 +1159,9 @@ select:focus-visible {
 }
 .theme-gruvbox .theme-bar {
   background: #d79921;
+}
+.theme-vscode .theme-bar {
+  background: #0078d4;
 }
 .playlist-grid {
   display: grid;

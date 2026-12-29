@@ -221,6 +221,7 @@ function Shell() {
       amber: "#16130f",
       cinema: "#0f0f0f",
       gruvbox: "#1d2021",
+      vscode: "#181818",
     };
     document
       .querySelector('meta[name="theme-color"]')

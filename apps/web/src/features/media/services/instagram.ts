@@ -332,6 +332,41 @@ export async function resolveInstagramPost(
   signal?: AbortSignal,
 ): Promise<InstagramPost> {
   const normalized = new URL(rawUrl);
+  const relay = (target: string) =>
+    proxyUrl(target, worker, "proxy", false, { userAgent: CRAWLER_USER_AGENT });
+  // Mobile share links (/share/CODE) redirect to the actual post. The Worker
+  // follows that chain server-side and reports the final URL in a response
+  // header, so the share page only needs one direct fetch.
+  const share = normalized.pathname.match(/^\/share\/([A-Za-z0-9_-]+)\/?$/);
+  if (share) {
+    let response: Response | undefined;
+    try {
+      response = await fetch(relay(rawUrl), {
+        credentials: "omit",
+        cache: "no-store",
+        signal,
+      });
+    } catch (error) {
+      signal?.throwIfAborted();
+      throw new Error(
+        error instanceof Error ? error.message : "Instagram request failed",
+      );
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`Instagram HTTP ${response.status}`);
+    }
+    const html = await response.text();
+    const finalUrl =
+      response.headers.get("X-YouTV-Source-URL") || normalized.toString();
+    if (html.length > 8_000_000)
+      throw new Error("Instagram page is too large");
+    const parsed = extractInstagramPostHtml(html, finalUrl);
+    if (parsed?.assets.length) return parsed;
+    throw new Error(
+      "رسانه‌ای از صفحه عمومی Instagram استخراج نشد؛ ممکن است صفحه نیازمند ورود یا محافظت ضدربات باشد",
+    );
+  }
   // Links copied from the app's Reels tab use the plural form /reels/.
   const path = normalized.pathname.match(
     /^\/(p|reels?|tv)\/([A-Za-z0-9_-]+)\/?$/,
@@ -340,8 +375,6 @@ export async function resolveInstagramPost(
     throw new Error("آدرس باید مربوط به Post، Reel یا IGTV عمومی باشد");
   const kind = path[1] === "reels" ? "reel" : path[1]!;
   const canonical = `https://www.instagram.com/${kind}/${path[2]}/`;
-  const relay = (target: string) =>
-    proxyUrl(target, worker, "proxy", false, { userAgent: CRAWLER_USER_AGENT });
   let html = "",
     lastError = "";
   for (const variant of ["html", "embed", "json"] as const) {

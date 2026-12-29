@@ -38,7 +38,7 @@ import PwaSettings from "@/features/pwa/PwaSettings";
 import { Input } from "@/components/ui/input";
 
 const themes: Settings["theme"][] = [
-  "amber",
+  "cinema",
   "dark",
   "light",
   "mint",
@@ -46,11 +46,12 @@ const themes: Settings["theme"][] = [
   "ocean",
   "emerald",
   "violet",
-  "cinema",
+  "amber",
   "gruvbox",
+  "vscode",
 ];
 const themeLabels: Record<Settings["theme"], { fa: string; en: string }> = {
-  amber: { fa: "کهربایی گرم", en: "Warm Amber" },
+  cinema: { fa: "سینما قرمز", en: "Cinema Red" },
   dark: { fa: "رز تیره", en: "Rose Dark" },
   light: { fa: "رز روشن", en: "Rose Light" },
   mint: { fa: "سبز روشن", en: "Mint Light" },
@@ -58,8 +59,9 @@ const themeLabels: Record<Settings["theme"], { fa: string; en: string }> = {
   ocean: { fa: "آبی اقیانوسی", en: "Ocean" },
   emerald: { fa: "سبز تیره", en: "Emerald Dark" },
   violet: { fa: "بنفش", en: "Violet" },
-  cinema: { fa: "سینما قرمز", en: "Cinema Red" },
+  amber: { fa: "کهربایی گرم", en: "Warm Amber" },
   gruvbox: { fa: "گرو‌وباکس گرم", en: "Gruvbox" },
+  vscode: { fa: "وی‌اس‌کد دارک مدرن", en: "VS Code Dark Modern" },
 };
 const langs: Record<Settings["language"], string> = {
   fa: "فارسی",

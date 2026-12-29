@@ -126,8 +126,9 @@ export const settingsSchema = z.object({
       "amber",
       "cinema",
       "gruvbox",
+      "vscode",
     ])
-    .default("amber"),
+    .default("cinema"),
   /** One-time migration marker for the default color scheme. */
   themeVersion: z.number().int().nonnegative().default(0),
   proxyMode: z.enum(["direct", "proxy", "auto"]).default("auto"),
@@ -192,7 +193,7 @@ export const defaultState: AppState = {
     preferredQuality: "auto",
     hlsLatencyMode: "stable",
     language: "fa",
-    theme: "amber",
+    theme: "cinema",
     themeVersion: 1,
     proxyMode: "auto",
     defaultWorkerId: BUILTIN_WORKER_ID,
@@ -222,7 +223,7 @@ export function ensureDefaultWorker<T extends Pick<AppState, "workers" | "settin
   const needsWorker = state.workers.length === 0;
   const needsRoutingMigration = migrateLegacyDefaults && state.settings.routingDefaultsVersion < 1;
   // One-time color scheme migration: the retired violet scheme was widely
-  // disliked, so profiles still on it move to the new warm default once.
+  // disliked, so profiles still on it move to the new default once.
   // Every other explicit theme choice persists untouched.
   const needsThemeMigration = migrateLegacyDefaults && state.settings.themeVersion < 1;
   if (!needsWorker && !needsRoutingMigration && !needsThemeMigration) return state;
@@ -238,7 +239,7 @@ export function ensureDefaultWorker<T extends Pick<AppState, "workers" | "settin
       } : {}),
       ...(needsThemeMigration ? {
         themeVersion: 1,
-        ...(state.settings.theme === "violet" ? { theme: "amber" as const } : {}),
+        ...(state.settings.theme === "violet" ? { theme: "cinema" as const } : {}),
       } : {}),
     },
   };
