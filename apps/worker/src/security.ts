@@ -161,7 +161,7 @@ export function corsHeaders(request: Request, env: ProxyEnv): Headers {
   h.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
   h.set(
     "Access-Control-Allow-Headers",
-    "Range, If-Range, Accept, Content-Type, Authorization, X-YouTV-Admin-Token, X-YouTube-Client-Name, X-YouTube-Client-Version, X-Goog-Visitor-Id, X-Goog-Api-Format-Version",
+    "Range, If-Range, Accept, Content-Type, Authorization, X-YouTV-Admin-Token, X-YouTube-Client-Name, X-YouTube-Client-Version, X-Goog-Visitor-Id, X-Goog-Api-Format-Version, X-YouTube-Bootstrap-Logged-In, X-Youtube-Identity-Token",
   );
   h.set(
     "Access-Control-Expose-Headers",

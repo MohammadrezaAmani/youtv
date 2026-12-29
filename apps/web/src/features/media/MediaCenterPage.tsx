@@ -599,11 +599,15 @@ export default function MediaCenterPage() {
         }
         const kind = probe?.kind || guessMediaKind(normalized);
         setTarget({ type: "direct", url: normalized, probe, kind });
-        setDirectName(
-          probe?.filename ||
-            decodeURIComponent(parsed.pathname.split("/").at(-1) || "") ||
-            "media",
-        );
+        const lastSegment = parsed.pathname.split("/").at(-1) || "";
+        let decodedName: string;
+        try {
+          decodedName = decodeURIComponent(lastSegment);
+        } catch {
+          // Malformed percent sequences must not fail the whole resolve.
+          decodedName = lastSegment;
+        }
+        setDirectName(probe?.filename || decodedName || "media");
       }
     } catch (cause) {
       setError(
@@ -615,7 +619,15 @@ export default function MediaCenterPage() {
   };
 
   const retryYoutubePreview = async (video: YouTubeVideo) => {
-    if (!automaticFallback || previewRetrying.current) return;
+    if (previewRetrying.current) return;
+    if (!automaticFallback) {
+      // The visible "Try another Worker" button must not fail silently when
+      // automatic fallback is switched off in connection settings.
+      setError(
+        "Automatic Worker fallback is disabled in connection settings. / جابه‌جایی خودکار Worker در تنظیمات اتصال خاموش است.",
+      );
+      return;
+    }
     if (worker) previewTried.current.add(worker.id);
     const remaining = activeCandidates.filter(candidate => !previewTried.current.has(candidate.id));
     if (!remaining.length) return;
@@ -640,8 +652,12 @@ export default function MediaCenterPage() {
   const downloadYoutube = async (video: YouTubeVideo, itag: number) => {
     if (!worker) return;
     const format = video.formats.find((item) => item.itag === itag);
-    if (!format)
-      throw new Error("Selected YouTube format is no longer available");
+    if (!format) {
+      // Fire-and-forget call sites would turn this throw into an unhandled
+      // rejection with no visible feedback.
+      setError("Selected YouTube format is no longer available");
+      return;
+    }
     const filename = `${cleanFilename(video.title)}.${formatExtension(format)}`;
     const audioFormat = chooseYouTubeAudio(video.formats, format, combineYoutubeAudio);
     if (audioFormat) {
@@ -748,10 +764,13 @@ export default function MediaCenterPage() {
   };
   const loadPlaylistMore = async (playlist: PlaylistData) => {
     if (!worker || loadingPlaylistMore) return;
+    const generation = resolutionGeneration.current;
     setLoadingPlaylistMore(true);
     setError("");
     try {
       const { worker: selected, value: result } = await withMediaWorkers(activeCandidates, candidate => loadMoreYouTubePlaylist(candidate, playlist.id, playlist.items.map(item => item.id), 500));
+      // A new Resolve may have started while this continuation was in flight.
+      if (resolutionGeneration.current !== generation) return;
       setResolvedWorkerId(selected.id);
       if (!result.items.length) {
         setTarget({

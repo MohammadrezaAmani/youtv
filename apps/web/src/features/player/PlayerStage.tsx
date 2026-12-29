@@ -255,6 +255,8 @@ function PlaybackSession({ channel, bottomActions, onTerminalError, preparedSour
   const playerRef = useRef<HTMLDivElement>(null),
     videoRef = useRef<HTMLVideoElement>(null),
     hlsRef = useRef<Hls | null>(null);
+  const volumeCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshTimelineGateRef = useRef(0);
   const sourceUrls = useRef<string[]>([]),
     recoverCount = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -466,6 +468,7 @@ function PlaybackSession({ channel, bottomActions, onTerminalError, preparedSour
     () => () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
       if (hideChromeTimerRef.current) clearTimeout(hideChromeTimerRef.current);
+      if (volumeCommitRef.current) clearTimeout(volumeCommitRef.current);
     },
     [],
   );
@@ -1217,6 +1220,11 @@ function PlaybackSession({ channel, bottomActions, onTerminalError, preparedSour
       if (retryCountRef.current && Date.now() - healthySinceRef.current > 45000)
         retryCountRef.current = 0;
     }
+    // timeupdate/progress fire ~19x per second and used to re-render the
+    // whole player that often. Progress readouts are UI-only; commit at ~4Hz
+    // while stall tracking (above) stays exact on every event.
+    if (performance.now() - refreshTimelineGateRef.current < 250) return;
+    refreshTimelineGateRef.current = performance.now();
     setCurrent(v.currentTime || 0);
     setDuration(Number.isFinite(v.duration) ? v.duration : 0);
     if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
@@ -1795,12 +1803,20 @@ function PlaybackSession({ channel, bottomActions, onTerminalError, preparedSour
                   step="0.01"
                   value={volume}
                   onChange={(e) => {
+                    const value = Number(e.target.value);
                     const v = videoRef.current;
                     if (v) {
-                      v.volume = Number(e.target.value);
+                      v.volume = value;
                       v.muted = false;
                     }
-                    updateSettings({ defaultVolume: Number(e.target.value) });
+                    setVolume(value);
+                    // Each drag tick used to commit a settings update (and a
+                    // localStorage write); commit once dragging settles instead.
+                    if (volumeCommitRef.current) clearTimeout(volumeCommitRef.current);
+                    volumeCommitRef.current = setTimeout(() => {
+                      volumeCommitRef.current = null;
+                      updateSettings({ defaultVolume: value });
+                    }, 400);
                   }}
                 />
                 <span className="pro-clock">

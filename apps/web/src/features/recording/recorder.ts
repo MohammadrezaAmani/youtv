@@ -257,6 +257,8 @@ export class LocalRecordingSession {
         const blob = new Blob(this.chunks, {
           type: this.recorder?.mimeType || "video/webm",
         });
+        // Only the newest clip keeps a manual-download URL; free older ones.
+        if (this.snapshot.downloadUrl) URL.revokeObjectURL(this.snapshot.downloadUrl);
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;

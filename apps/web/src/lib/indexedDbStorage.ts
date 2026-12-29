@@ -206,9 +206,15 @@ export function flushPendingPersistence(): Promise<void> {
     })
     .catch((error) => {
       setError(error);
-      // Keep the latest unsaved state available for another attempt.
+      // Keep the latest unsaved state available for another attempt, and
+      // re-arm the write timer so a transient failure is retried instead of
+      // waiting for the next tab hide/visibility change.
       for (const [key, value] of values)
         if (latest.get(key) === value && !pending.has(key)) pending.set(key, value);
+      if (pending.size && timer === null)
+        timer = setTimeout(() => {
+          void flushPendingPersistence();
+        }, WRITE_DELAY_MS * 4);
     });
   return chain;
 }

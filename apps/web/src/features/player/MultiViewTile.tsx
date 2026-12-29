@@ -194,6 +194,10 @@ export default function MultiViewTile({
         loader: hlsRelayLoader(mode.stream?.worker, url),
         maxBufferLength: settings.hlsLatencyMode === "low" ? 16 : 24,
         maxMaxBufferLength: settings.hlsLatencyMode === "low" ? 32 : 42,
+        // Tiles are small screens playing several at once; keep each tile's
+        // byte and back-buffer budget a fraction of the main player's.
+        maxBufferSize: 12 * 1024 * 1024,
+        backBufferLength: settings.hlsLatencyMode === "low" ? 6 : 8,
         // Do not switch network renditions merely because the tile is resized.
         capLevelToPlayerSize: false,
       });

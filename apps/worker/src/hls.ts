@@ -321,9 +321,11 @@ export function rewriteHls(
       // Materialize QUERYPARAM into NAME/VALUE so hls.js agrees with the proxy.
       if (queryName) {
         const escapedValue = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        // Function replacement: upstream values containing $&, $$, $` must
+        // not be interpreted as replacement patterns.
         return normalized.replace(
           trimmed,
-          `#EXT-X-DEFINE:NAME="${name}",VALUE="${escapedValue}"`,
+          () => `#EXT-X-DEFINE:NAME="${name}",VALUE="${escapedValue}"`,
         );
       }
       return normalized;

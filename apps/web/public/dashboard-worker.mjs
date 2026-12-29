@@ -92,7 +92,7 @@ function corsHeaders(request, env) {
   if (origin)
     h.set("Access-Control-Allow-Origin", origin);
   h.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
-  h.set("Access-Control-Allow-Headers", "Range, If-Range, Accept, Content-Type, Authorization, X-YouTV-Admin-Token, X-YouTube-Client-Name, X-YouTube-Client-Version, X-Goog-Visitor-Id, X-Goog-Api-Format-Version");
+  h.set("Access-Control-Allow-Headers", "Range, If-Range, Accept, Content-Type, Authorization, X-YouTV-Admin-Token, X-YouTube-Client-Name, X-YouTube-Client-Version, X-Goog-Visitor-Id, X-Goog-Api-Format-Version, X-YouTube-Bootstrap-Logged-In, X-Youtube-Identity-Token");
   h.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Content-Disposition, Accept-Ranges, ETag, Last-Modified, Retry-After, X-YouTV-Proxy, X-YouTV-Source-URL, X-YouTV-Upstream-Status, X-YouTV-HLS-Result");
   h.set("Access-Control-Max-Age", "3600");
   return h;
@@ -355,7 +355,7 @@ function rewriteHls(manifest, sourceUrl, proxyUrl, token, hints, inherited = {})
       safeVariables(vars);
       if (queryName) {
         const escapedValue = value.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
-        return normalized.replace(trimmed, `#EXT-X-DEFINE:NAME="${name}",VALUE="${escapedValue}"`);
+        return normalized.replace(trimmed, () => `#EXT-X-DEFINE:NAME="${name}",VALUE="${escapedValue}"`);
       }
       return normalized;
     }
@@ -578,10 +578,10 @@ async function cloudflareAdmin(request, env) {
     throw new ProxyError(413, "admin_request_too_large", "Admin request too large");
   let body;
   try {
-    const data = await request.text();
-    if (data.length > 4000)
+    const data2 = await request.text();
+    if (data2.length > 4000)
       throw new ProxyError(413, "admin_request_too_large", "Admin request too large");
-    body = JSON.parse(data);
+    body = JSON.parse(data2);
     if (!body || typeof body !== "object")
       throw Error("Body must be an object");
   } catch (error) {
@@ -840,10 +840,10 @@ function dashBaseTarget(requestUrl, env) {
       context = null;
     }
     if (context) {
-      const target = new URL(context.origin);
-      target.pathname = "/" + parts.slice(4).join("/");
-      target.search = requestUrl.search || context.query;
-      return assertAllowedUrl(target.toString(), env);
+      const target2 = new URL(context.origin);
+      target2.pathname = "/" + parts.slice(4).join("/");
+      target2.search = requestUrl.search || context.query;
+      return assertAllowedUrl(target2.toString(), env);
     }
   }
   const rawBase = requestUrl.searchParams.get("base");
@@ -1091,25 +1091,25 @@ async function platformRelay(request, env, requestUrl, platform) {
     current = assertAllowedUrl(current.toString(), env);
     if (!permitted(current))
       throw new ProxyError(403, "platform_redirect_blocked", "Platform redirect left the permitted endpoint set");
-    const headers = new Headers;
+    const headers2 = new Headers;
     if (platform === "youtube") {
       request.headers.forEach((value, name) => {
         if (YOUTUBE_REQUEST_HEADERS.has(name.toLowerCase()))
-          headers.set(name, value);
+          headers2.set(name, value);
       });
-      headers.set("Origin", "https://www.youtube.com");
-      headers.set("Referer", "https://www.youtube.com/");
-      headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
+      headers2.set("Origin", "https://www.youtube.com");
+      headers2.set("Referer", "https://www.youtube.com/");
+      headers2.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
     } else {
-      headers.set("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8");
-      headers.set("Accept-Language", "en-US,en;q=0.9");
-      headers.set("Referer", "https://www.instagram.com/");
-      headers.set("X-IG-App-ID", "936619743392459");
-      headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
+      headers2.set("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8");
+      headers2.set("Accept-Language", "en-US,en;q=0.9");
+      headers2.set("Referer", "https://www.instagram.com/");
+      headers2.set("X-IG-App-ID", "936619743392459");
+      headers2.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
     }
     response = await fetch(current.toString(), {
       method,
-      headers,
+      headers: headers2,
       body: method === "POST" ? body : undefined,
       redirect: "manual",
       signal: request.signal
@@ -1343,10 +1343,10 @@ async function proxy(request, env, reqUrl) {
   if (hlsHint && request.method !== "HEAD")
     headers.set("X-YouTV-HLS-Result", !response.ok ? "upstream-error" : response.status === 206 ? "partial" : dashManifest ? "dash" : hlsManifest ? "rewritten" : "not-playlist");
   if (dashManifest && request.method !== "HEAD" && response.ok && response.status !== 206) {
-    const source = await readTextStream(responseBody);
-    let rewritten;
+    const source2 = await readTextStream(responseBody);
+    let rewritten2;
     try {
-      rewritten = rewriteDash(source, finalUrl, new URL("/", request.url), key || "");
+      rewritten2 = rewriteDash(source2, finalUrl, new URL("/", request.url), key || "");
     } catch (error) {
       throw new ProxyError(502, "invalid_dash_manifest", error instanceof Error ? error.message : "Invalid DASH MPD");
     }
@@ -1354,7 +1354,7 @@ async function proxy(request, env, reqUrl) {
     headers.delete("ETag");
     headers.delete("Last-Modified");
     headers.set("Content-Type", "application/dash+xml; charset=utf-8");
-    return new Response(rewritten, { status: 200, headers });
+    return new Response(rewritten2, { status: 200, headers });
   }
   if (request.method === "GET" && response.status === 200 && !hlsHint && !hlsManifest && !dashManifest && /^image\/[a-z0-9.+-]+(?:\s*;|$)/i.test(responseType) && !key && !env.PROXY_TOKEN?.trim() && !request.headers.has("Authorization") && !request.headers.has("Range") && !request.headers.has("Cookie") && !response.headers.has("Set-Cookie") && [...reqUrl.searchParams.keys()].every((name) => name === "url") && !sourceUrl.search && !finalUrl.search && !/\b(?:cookie|authorization)\b|\*/i.test(response.headers.get("Vary") || "")) {
     const policy = response.headers.get("Cache-Control") || "";

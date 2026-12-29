@@ -134,5 +134,11 @@ export function activatePwaUpdate() {
   if (!worker) return false;
   reloadAfterUpdate = true;
   worker.postMessage({ type: "SKIP_WAITING" });
+  // If activation never follows (an old worker without the handler), disarm
+  // the flag so a much later unrelated controllerchange cannot reload the
+  // app mid-stream.
+  setTimeout(() => {
+    reloadAfterUpdate = false;
+  }, 10_000);
   return true;
 }

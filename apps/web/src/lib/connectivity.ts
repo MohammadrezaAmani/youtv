@@ -83,7 +83,12 @@ export async function probeChannel(
         detail: "HTTPS Worker endpoint required for secure pages",
       };
     try {
-      const endpoint = proxyUrl(channel.url, worker, "probe");
+      // Send the same per-channel IPTV hints playback uses, so a channel that
+      // only answers to its UA/Referer is not wrongly reported as offline.
+      const endpoint = proxyUrl(channel.url, worker, "probe", false, {
+        userAgent: channel.iptv.userAgent || undefined,
+        referer: channel.iptv.referer || undefined,
+      });
       const response = await fetch(endpoint, {
         signal: AbortSignal.any([
           signal || new AbortController().signal,

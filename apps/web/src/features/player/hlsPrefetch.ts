@@ -59,11 +59,15 @@ export type HlsPrefetchOptions = {
 };
 
 const DEFAULTS = {
-  targetAheadSeconds: 90,
+  // Balanced for weak machines: enough lookahead for smooth playback with
+  // roughly half the speculative bandwidth and memory pressure of the old
+  // 90s horizon / 96-entry / 192 MiB cache defaults. Concurrency stays
+  // adaptive (starts at 2, only grows when latency dominates with a backlog).
+  targetAheadSeconds: 60,
   maxConcurrent: 8,
-  maxSegments: 96,
+  maxSegments: 64,
   maxSegmentBytes: 8 * 1024 * 1024,
-  maxCacheBytes: 192 * 1024 * 1024,
+  maxCacheBytes: 96 * 1024 * 1024,
   initialConcurrent: 2,
 } as const;
 

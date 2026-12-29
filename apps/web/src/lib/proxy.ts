@@ -246,6 +246,8 @@ const YOUTUBE_RELAY_HEADERS = [
   "x-youtube-client-version",
   "x-goog-visitor-id",
   "x-goog-api-format-version",
+  "x-youtube-bootstrap-logged-in",
+  "x-youtube-identity-token",
 ];
 /** youtubei.js runs in the browser; only its network requests are relayed by the existing Worker. */
 export function createYoutubeFetch(worker: WorkerProfile): typeof fetch {

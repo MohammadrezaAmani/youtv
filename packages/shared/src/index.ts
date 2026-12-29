@@ -229,7 +229,11 @@ export function createChannel(
   const now = Date.now();
   return channelSchema.parse({
     ...input,
-    id: input.id || crypto.randomUUID(),
+    id:
+      input.id ||
+      (typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `ch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`),
     createdAt: input.createdAt ?? now,
     updatedAt: now,
   });

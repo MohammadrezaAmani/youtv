@@ -287,7 +287,10 @@ export const useYoutv = create<Store>()(
           };
         }),
       playChannel: (id) =>
-        set((s) => ({ recent: [id, ...s.recent.filter((i) => i !== id)] })),
+        set((s) => ({
+          // History is persisted and re-scanned on renders: keep it bounded.
+          recent: [id, ...s.recent.filter((i) => i !== id)].slice(0, 200),
+        })),
       saveProgress: (id, seconds) =>
         set((s) => ({ resume: { ...s.resume, [id]: Math.max(0, seconds) } })),
       savePlaylist: (p) =>

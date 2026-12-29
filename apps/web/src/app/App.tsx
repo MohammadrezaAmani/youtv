@@ -257,10 +257,18 @@ function Shell() {
     return () => window.removeEventListener("keydown", handler);
   }, [navigate]);
 
-  const path = location.pathname,
-    activeId = path.startsWith("/watch/")
-      ? decodeURIComponent(path.slice(7))
-      : "";
+  const path = location.pathname;
+  // A malformed/truncated share link (e.g. #/watch/%zz) must not crash the
+  // whole app inside render; fall back to the raw segment.
+  const activeId = (() => {
+    if (!path.startsWith("/watch/")) return "";
+    const raw = path.slice(7);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  })();
   const channelIndex = useMemo(() => new Map(channels.map((c) => [c.id, c])), [channels]);
   const activeChannel = channelIndex.get(activeId);
   const view = path.startsWith("/watch/")
@@ -371,6 +379,10 @@ function Shell() {
     setRefreshing(p.id);
     try {
       const { value: result } = await fetchPlaylist(p.url, settings, workers, p.refreshWorkerId, Boolean(p.refreshWorkerId));
+      // The playlist may have been deleted while this refresh was in flight;
+      // applying the result would resurrect it and re-insert its channels.
+      if (!useYoutv.getState().playlists.some((x) => x.id === playlistId))
+        return;
       upsert(result.channels, p.id, true);
       updatePlaylist({
         ...p,

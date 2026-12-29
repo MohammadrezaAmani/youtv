@@ -117,14 +117,18 @@ export default function ChannelLibrary({
     [selected, setSelected] = useState<string[]>([]);
   const text = (key: Parameters<typeof ui>[0]) => ui(key, settings.language);
   const allFacets = useMemo(() => facets(channels), [channels]);
-  const recently = useMemo(
-    () =>
-      recent
-        .map((id) => channels.find((c) => c.id === id))
-        .filter((c): c is Channel => !!c)
-        .slice(0, 5),
-    [recent, channels],
-  );
+  const recently = useMemo(() => {
+    // recent can hold hundreds of ids; resolve them by map and stop as soon
+    // as the strip's five items are found instead of scanning the catalog.
+    const byId = new Map(channels.map((c) => [c.id, c]));
+    const output: Channel[] = [];
+    for (const id of recent) {
+      const channel = byId.get(id);
+      if (channel) output.push(channel);
+      if (output.length >= 5) break;
+    }
+    return output;
+  }, [recent, channels]);
   const online = useMemo(
     () => channels.filter((c) => health[c.id]?.status === "online").length,
     [channels, health],
@@ -617,7 +621,7 @@ export default function ChannelLibrary({
             <CheckSquare2 size={17} />
             <b>{selected.length}</b> {text("selected")}
           </span>
-          <ActionButton onClick={() => setSelected(visible.map((c) => c.id))}>
+          <ActionButton onClick={() => setSelected(visible.slice(0, pageLimit).map((c) => c.id))}>
             {text("selectAll")}
           </ActionButton>
           <ActionButton onClick={() => setSelected([])}>

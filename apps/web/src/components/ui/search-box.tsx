@@ -16,6 +16,11 @@ type Props = {
   ariaLabel?: string;
 };
 
+/** Keep typed text visible instantly, but debounce notifying the parent by a
+ * short interval: on large catalogs every keystroke re-runs the full filter
+ * pipeline and re-renders the whole channel grid, which janks weak machines. */
+const NOTIFY_DEBOUNCE_MS = 150;
+
 export function SearchBox({
   value,
   onChange,
@@ -28,8 +33,34 @@ export function SearchBox({
   onSubmit,
   ariaLabel,
 }: Props) {
+  const [draft, setDraft] = React.useState(value);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => {
+    setDraft(value);
+  }, [value]);
+  React.useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const notify = (next: string, immediate = false) => {
+    setDraft(next);
+    if (timer.current) clearTimeout(timer.current);
+    if (immediate) {
+      timer.current = null;
+      onChange(next);
+      return;
+    }
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      onChange(next);
+    }, NOTIFY_DEBOUNCE_MS);
+  };
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
+    // Commit the pending text immediately instead of waiting for the timer.
+    notify(draft, true);
     onSubmit?.();
   };
   return (
@@ -47,19 +78,19 @@ export function SearchBox({
       </span>
       <input
         ref={inputRef}
-        value={value}
+        value={draft}
         autoFocus={autoFocus}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => notify(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel || placeholder || "Search"}
         className={cn("youtv-search-input", inputClassName)}
         autoComplete="off"
         spellCheck={false}
       />
-      {value ? (
+      {draft ? (
         <ActionButton
           className="youtv-search-clear"
-          onClick={() => onChange("")}
+          onClick={() => notify("", true)}
           aria-label="Clear search"
         >
           <X size={size === "compact" ? 15 : 16} />
